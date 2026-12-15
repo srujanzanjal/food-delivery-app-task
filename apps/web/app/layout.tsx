@@ -5,6 +5,7 @@ import Link from "next/link";
 import "./globals.css";
 import { AccountMenu } from "@/components/AccountMenu";
 import { CartLink } from "@/components/CartLink";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 import { SearchBox } from "@/components/SearchBox";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <CartLink />
             <AccountMenu />
           </div>
+          <RoleSwitcher />
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-20 pt-6">{children}</main>
