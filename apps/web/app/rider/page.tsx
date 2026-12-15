@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { PhoneLogin } from "@/components/PhoneLogin";
-import { clearSession, loadSession, type Session } from "@/lib/client";
+import { loadSession, logout, type Session } from "@/lib/client";
 import { money } from "@/lib/format";
 import {
   type RiderFeed,
@@ -97,6 +97,7 @@ export default function RiderPage() {
         title="Rider app"
         hint="Sign in with your rider phone number to see delivery offers."
         onDone={setSession}
+        demoAccounts={[{ label: "Rider · Ravi", phone: "9000000030" }]}
       />
     );
   }
@@ -110,13 +111,13 @@ export default function RiderPage() {
         </p>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
+          onClick={async () => {
+            await logout();
             setSession(null);
           }}
           className="mt-4 text-sm font-medium text-ember-700 hover:underline"
         >
-          Sign in with another number
+          Sign out & switch account
         </button>
       </div>
     );

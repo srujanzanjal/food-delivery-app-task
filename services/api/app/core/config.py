@@ -73,6 +73,20 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     @model_validator(mode="after")
+    def _loose_local_otp_limits(self) -> Settings:
+        """Local mode sends no SMS and switches demo roles often, so keep the guard loose.
+
+        Only applied when the operator has not set the limit explicitly; production and
+        the test suite keep the strict defaults.
+        """
+        if self.app_env == "local":
+            if "otp_max_per_phone_per_hour" not in self.model_fields_set:
+                self.otp_max_per_phone_per_hour = 20
+            if "otp_max_per_ip_per_hour" not in self.model_fields_set:
+                self.otp_max_per_ip_per_hour = 100
+        return self
+
+    @model_validator(mode="after")
     def _reject_dev_secrets_in_production(self) -> Settings:
         if self.is_production:
             if self.jwt_secret.startswith("dev-only") or len(self.jwt_secret) < 32:

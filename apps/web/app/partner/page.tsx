@@ -6,7 +6,7 @@ import { PhoneLogin } from "@/components/PhoneLogin";
 import { MenuManager } from "@/components/partner/MenuManager";
 import { OrdersBoard } from "@/components/partner/OrdersBoard";
 import { ShopSettings } from "@/components/partner/ShopSettings";
-import { clearSession, loadSession, type Session } from "@/lib/client";
+import { loadSession, logout, type Session } from "@/lib/client";
 
 type Tab = "orders" | "menu" | "shop";
 
@@ -34,6 +34,7 @@ export default function PartnerPage() {
         title="Restaurant console"
         hint="Sign in with the partner account for your kitchen."
         onDone={setSession}
+        demoAccounts={[{ label: "Partner · Konkani Spice", phone: "9000000002" }]}
       />
     );
   }
@@ -48,13 +49,13 @@ export default function PartnerPage() {
         </p>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
+          onClick={async () => {
+            await logout();
             setSession(null);
           }}
           className="mt-4 text-sm font-medium text-ember-700 hover:underline"
         >
-          Sign in with another number
+          Sign out & switch account
         </button>
       </div>
     );
@@ -69,8 +70,8 @@ export default function PartnerPage() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
+          onClick={async () => {
+            await logout();
             setSession(null);
           }}
           className="text-sm font-medium text-stone-500 hover:text-red-600"

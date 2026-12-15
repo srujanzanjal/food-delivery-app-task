@@ -6,7 +6,7 @@ import { PhoneLogin } from "@/components/PhoneLogin";
 import { RidersPanel } from "@/components/admin/RidersPanel";
 import { VendorsPanel } from "@/components/admin/VendorsPanel";
 import { ZonesPanel } from "@/components/admin/ZonesPanel";
-import { clearSession, loadSession, type Session } from "@/lib/client";
+import { loadSession, logout, type Session } from "@/lib/client";
 
 type Tab = "vendors" | "zones" | "riders";
 
@@ -34,6 +34,7 @@ export default function AdminPage() {
         title="Admin console"
         hint="Sign in with an admin phone number to approve vendors, manage zones and the rider roster."
         onDone={setSession}
+        demoAccounts={[{ label: "Admin · Ops", phone: "9000000001" }]}
       />
     );
   }
@@ -48,13 +49,13 @@ export default function AdminPage() {
         </p>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
+          onClick={async () => {
+            await logout();
             setSession(null);
           }}
           className="mt-4 text-sm font-medium text-ember-700 hover:underline"
         >
-          Sign in with another number
+          Sign out & switch account
         </button>
       </div>
     );
@@ -69,8 +70,8 @@ export default function AdminPage() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            clearSession();
+          onClick={async () => {
+            await logout();
             setSession(null);
           }}
           className="text-sm font-medium text-stone-500 hover:text-red-600"

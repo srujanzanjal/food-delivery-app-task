@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 
 import "./globals.css";
+import { AccountMenu } from "@/components/AccountMenu";
 import { CartLink } from "@/components/CartLink";
 import { SearchBox } from "@/components/SearchBox";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Suspense>
             </div>
             <CartLink />
+            <AccountMenu />
           </div>
         </header>
 

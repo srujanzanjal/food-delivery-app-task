@@ -56,6 +56,27 @@ export function clearSession(): void {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
+/**
+ * Proper logout: revoke the refresh token on the server, forget the local
+ * session, and tell the header so it can re-render.
+ */
+export async function logout(): Promise<void> {
+  const session = loadSession();
+  if (session?.refresh) {
+    try {
+      await fetch(`${API_BASE}${PREFIX}/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries([["refresh_token", session.refresh]])),
+      });
+    } catch {
+      // Revoking server-side is best effort; the local session goes either way.
+    }
+  }
+  clearSession();
+  window.dispatchEvent(new Event("fd:session-changed"));
+}
+
 async function refreshAccess(): Promise<boolean> {
   const session = loadSession();
   if (!session?.refresh) return false;

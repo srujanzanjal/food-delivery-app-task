@@ -5,15 +5,25 @@ import { useState } from "react";
 import { saveSession, type Session } from "@/lib/client";
 import { requestOtp, verifyOtp } from "@/lib/shop";
 
-/** Shared phone sign-in for the partner and rider consoles. */
+export type DemoAccount = { label: string; phone: string };
+
+/**
+ * Shared phone sign-in for checkout and the three consoles.
+ *
+ * Demo accounts are one click in local mode: the API echoes the OTP, so the
+ * card requests and verifies it immediately. In production the same button
+ * only prefills the phone and the code step appears as usual.
+ */
 export function PhoneLogin({
   title,
   hint,
   onDone,
+  demoAccounts = [],
 }: {
   title: string;
   hint: string;
   onDone: (session: Session) => void;
+  demoAccounts?: DemoAccount[];
 }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -42,9 +52,31 @@ export function PhoneLogin({
     try {
       const session = await verifyOtp(phone, code);
       saveSession(session);
+      window.dispatchEvent(new Event("fd:session-changed"));
       onDone(session);
     } catch (failure) {
       setError((failure as { message?: string }).message ?? "That code did not work");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function demoSignIn(demoPhone: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await requestOtp(demoPhone);
+      if (result.dev_code) {
+        const session = await verifyOtp(demoPhone, result.dev_code);
+        saveSession(session);
+        window.dispatchEvent(new Event("fd:session-changed"));
+        onDone(session);
+        return;
+      }
+      setPhone(demoPhone);
+      setStage("code");
+    } catch (failure) {
+      setError((failure as { message?: string }).message ?? "Could not sign in");
     } finally {
       setBusy(false);
     }
@@ -54,6 +86,27 @@ export function PhoneLogin({
     <section className="mx-auto max-w-md rounded-3xl border border-stone-200/80 bg-white p-6 shadow-card">
       <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{hint}</p>
+
+      {demoAccounts.length > 0 ? (
+        <div className="mt-4 rounded-xl bg-stone-50 p-3">
+          <p className="text-xs font-medium text-stone-500">
+            Demo accounts · one click in local mode
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {demoAccounts.map((account) => (
+              <button
+                key={account.phone}
+                type="button"
+                onClick={() => void demoSignIn(account.phone)}
+                disabled={busy}
+                className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:border-ember-300 hover:text-ember-700 disabled:opacity-50"
+              >
+                {account.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {stage === "phone" ? (
         <div className="mt-4 flex gap-2">

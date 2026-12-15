@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { clearSession, loadSession, queryForLocation, saveSession, type Session } from "@/lib/client";
+import { PhoneLogin } from "@/components/PhoneLogin";
+import { loadSession, logout, queryForLocation, type Session } from "@/lib/client";
 import { money } from "@/lib/format";
 import {
   type Cart,
@@ -13,8 +14,6 @@ import {
   fetchCart,
   listAddresses,
   placeOrder,
-  requestOtp,
-  verifyOtp,
 } from "@/lib/shop";
 
 const DEFAULT_POINT = { latitude: 18.5596, longitude: 73.7808 };
@@ -96,8 +95,8 @@ export default function CheckoutPage() {
             </span>
             <button
               type="button"
-              onClick={() => {
-                clearSession();
+              onClick={async () => {
+                await logout();
                 setSession(null);
               }}
               className="text-xs font-medium text-stone-500 hover:text-red-600"
@@ -106,7 +105,12 @@ export default function CheckoutPage() {
             </button>
           </div>
         ) : (
-          <LoginCard onDone={setSession} />
+          <PhoneLogin
+            title="Sign in to place the order"
+            hint="Browsing is open to everyone. Ordering needs a phone number."
+            onDone={setSession}
+            demoAccounts={[{ label: "Customer · Srujan", phone: "9876543210" }]}
+          />
         )}
 
         {session ? (
@@ -163,106 +167,6 @@ export default function CheckoutPage() {
         </p>
       </aside>
     </div>
-  );
-}
-
-function LoginCard({ onDone }: { onDone: (session: Session) => void }) {
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const [stage, setStage] = useState<"phone" | "code">("phone");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function sendCode() {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await requestOtp(phone);
-      setDevCode(result.dev_code);
-      setStage("code");
-    } catch (failure) {
-      setError((failure as { message?: string }).message ?? "Could not send the code");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirm() {
-    setBusy(true);
-    setError(null);
-    try {
-      const session = await verifyOtp(phone, code);
-      saveSession(session);
-      onDone(session);
-    } catch (failure) {
-      setError((failure as { message?: string }).message ?? "That code did not work");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-card">
-      <h2 className="font-semibold">Sign in to place the order</h2>
-      <p className="mt-1 text-sm text-muted">Browsing is open to everyone. Ordering needs a phone number.</p>
-
-      {stage === "phone" ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <input
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            inputMode="tel"
-            placeholder="98765 43210"
-            className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-ember-500"
-          />
-          <button
-            type="button"
-            onClick={sendCode}
-            disabled={phone.trim().length < 8 || busy}
-            className="rounded-xl bg-ember-600 px-4 py-2 text-sm font-semibold text-white hover:bg-ember-700 disabled:bg-stone-300"
-          >
-            {busy ? "Sending…" : "Send code"}
-          </button>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-2">
-          <p className="text-sm text-stone-600">Code sent to {phone}</p>
-          <div className="flex flex-wrap gap-2">
-            <input
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="6-digit code"
-              className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm tracking-widest outline-none focus:border-ember-500"
-            />
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={code.trim().length < 4 || busy}
-              className="rounded-xl bg-ember-600 px-4 py-2 text-sm font-semibold text-white hover:bg-ember-700 disabled:bg-stone-300"
-            >
-              {busy ? "Checking…" : "Sign in"}
-            </button>
-          </div>
-          {devCode ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Development mode: no SMS is sent, the code is {devCode}.
-            </p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setStage("phone")}
-            className="text-xs font-medium text-stone-500 hover:text-ember-700"
-          >
-            Use a different number
-          </button>
-        </div>
-      )}
-
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
-    </section>
   );
 }
 
