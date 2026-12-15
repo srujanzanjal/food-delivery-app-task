@@ -48,13 +48,13 @@ Redis is optional: set `REDIS_URL` and the rate limiter uses it; without it the 
 # 1. API dependencies
 make install
 
-# 2. MongoDB as a single-node replica set
+# 2. MongoDB as a single-node replica set (leave this running in its own terminal)
 mkdir -p .localdb
-mongod --dbpath .localdb --port 27017 --replSet rs0 --bind_ip 127.0.0.1 &
-mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+mongod --dbpath .localdb --port 27017 --replSet rs0 --bind_ip 127.0.0.1
 
-# 3. Seed five Pune restaurants, menus, photos metadata and demo accounts
-cd services/api && python -m scripts.seed --reset && cd ../..
+# 3. In another terminal: initiate the set, then seed five Pune restaurants and demo accounts
+mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+make seed
 
 # 4. Run the API (http://127.0.0.1:8000, docs at /docs)
 make dev
@@ -104,8 +104,7 @@ Outside production (`APP_ENV=local`) the OTP is returned in the API response, an
 Or run the whole loop headlessly against a running API:
 
 ```bash
-cd services/api
-python -m scripts.smoke_loop
+make smoke
 ```
 
 ## Tests and checks

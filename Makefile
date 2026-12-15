@@ -1,4 +1,4 @@
-.PHONY: install dev test lint fmt type check up down logs seed
+.PHONY: install dev seed smoke test lint fmt type check up down logs
 
 API = services/api
 PY = $(API)/.venv/bin/python
@@ -8,6 +8,12 @@ install:
 
 dev:
 	cd $(API) && .venv/bin/uvicorn app.main:app --reload --port 8000
+
+seed:
+	cd $(API) && .venv/bin/python -m scripts.seed --reset
+
+smoke:
+	cd $(API) && .venv/bin/python -m scripts.smoke_loop
 
 test:
 	cd $(API) && .venv/bin/python -m pytest -q
