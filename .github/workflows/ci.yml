@@ -1,0 +1,47 @@
+name: api
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start a single-node replica set
+        run: |
+          docker exec ${{ job.services.mongo.id }} mongosh --quiet --eval \
+            'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        working-directory: services/api
+        run: uv sync --group dev
+
+      - name: Lint
+        working-directory: services/api
+        run: |
+          uv run ruff check app tests
+          uv run ruff format --check app tests
+
+      - name: Type check
+        working-directory: services/api
+        run: uv run mypy app
+
+      - name: Tests
+        working-directory: services/api
+        env:
+          MONGO_TEST_URI: mongodb://localhost:27017/?replicaSet=rs0
+        run: uv run pytest -q
