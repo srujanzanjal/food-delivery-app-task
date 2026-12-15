@@ -183,6 +183,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                           pricePaise={item.price_paise}
                           optionGroups={item.option_groups}
                           available={item.available}
+                          closed={!restaurant.is_open}
                         />
                       </div>
                     </li>

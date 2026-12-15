@@ -33,6 +33,15 @@ export default function CheckoutPage() {
     void fetchCart(queryForLocation()).then(setCart).catch(() => setCart(null));
   }, []);
 
+  // Price the bill for the chosen address: the order is priced with the same coordinates.
+  useEffect(() => {
+    const chosen = addresses.find((address) => address.id === addressId);
+    if (!chosen) return;
+    void fetchCart(`?lat=${chosen.latitude}&lng=${chosen.longitude}`)
+      .then(setCart)
+      .catch(() => undefined);
+  }, [addressId, addresses]);
+
   useEffect(() => {
     if (!session) return;
     void listAddresses()
@@ -273,6 +282,27 @@ function AddressSection({
   const [form, setForm] = useState({ label: "Home", line1: "", city: "Pune", pincode: "" });
   const [open, setOpen] = useState(addresses.length === 0);
   const [busy, setBusy] = useState(false);
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      onError("This browser cannot share a location");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        onError("Location permission denied, using the area centre instead");
+      },
+      { timeout: 8000 },
+    );
+  }
 
   async function save() {
     setBusy(true);
@@ -282,8 +312,8 @@ function AddressSection({
         line1: form.line1,
         city: form.city,
         pincode: form.pincode,
-        latitude: DEFAULT_POINT.latitude,
-        longitude: DEFAULT_POINT.longitude,
+        latitude: coords?.latitude ?? DEFAULT_POINT.latitude,
+        longitude: coords?.longitude ?? DEFAULT_POINT.longitude,
       });
       onCreated(created);
       setOpen(false);
@@ -353,6 +383,22 @@ function AddressSection({
             placeholder="Pincode"
             className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
           />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-600 sm:col-span-2">
+            <span>
+              Delivery pin:{" "}
+              {coords
+                ? `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`
+                : `area centre (${DEFAULT_POINT.latitude}, ${DEFAULT_POINT.longitude})`}
+            </span>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              disabled={locating}
+              className="font-medium text-ember-700 hover:underline disabled:opacity-50"
+            >
+              {locating ? "Locating…" : "Use my current location"}
+            </button>
+          </div>
           <button
             type="button"
             onClick={save}

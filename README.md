@@ -181,8 +181,8 @@ All routes are under `/api/v1`; interactive docs at `http://127.0.0.1:8000/docs`
 - **Payments:** cash on delivery only — no Razorpay/UPI/card integration, refunds or settlement.
 - **Timers:** no background worker; the acceptance SLA and offer expiry are enforced lazily on request, not by a scheduler.
 - **Notifications:** none; customers see status by reloading the order page.
-- **Token refresh in the web client:** access tokens last 15 minutes and the client does not auto-refresh on 401 — sign in again when it expires.
 - **Carts are not merged on login:** the cart is device-scoped; adding on one device and signing in on another gives two carts.
+- **Address pinning** uses the browser's location or the zone centre; there is no map picker yet.
 - **Distance** is straight-line × 1.3, not a routing call; `road_distance_km` is the single swap point.
 - **Order placement** is not rate limited (OTP requests are).
 

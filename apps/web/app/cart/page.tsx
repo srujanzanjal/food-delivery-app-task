@@ -31,6 +31,7 @@ export default function CartPage() {
     try {
       const updated = await setLineQuantity(lineId, quantity, queryForLocation());
       setCart(updated.items.length ? updated : null);
+      window.dispatchEvent(new Event("fd:cart-updated"));
     } catch (failure) {
       setError((failure as { message?: string }).message ?? "Could not update the cart");
     } finally {
@@ -40,6 +41,7 @@ export default function CartPage() {
 
   async function emptyCart() {
     await clearCart().catch(() => undefined);
+    window.dispatchEvent(new Event("fd:cart-updated"));
     await load();
   }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { api, queryForLocation } from "@/lib/client";
+import { queryForLocation } from "@/lib/client";
 import { money } from "@/lib/format";
 import { addToCart } from "@/lib/shop";
 
@@ -21,11 +21,20 @@ type Props = {
   pricePaise: number;
   optionGroups: OptionGroup[];
   available: boolean;
+  closed?: boolean;
 };
 
-export function AddToCartButton({ menuItemId, name, pricePaise, optionGroups, available }: Props) {
+export function AddToCartButton({
+  menuItemId,
+  name,
+  pricePaise,
+  optionGroups,
+  available,
+  closed = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [picks, setPicks] = useState<Record<string, string>>({});
+  const [quantity, setQuantity] = useState(1);
   const [state, setState] = useState<"idle" | "adding" | "added">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +63,8 @@ export function AddToCartButton({ menuItemId, name, pricePaise, optionGroups, av
     setState("adding");
     setError(null);
     try {
-      await addToCart(menuItemId, chosen, queryForLocation());
+      await addToCart(menuItemId, chosen, queryForLocation(), quantity);
+      window.dispatchEvent(new Event("fd:cart-updated"));
       setState("added");
       setOpen(false);
     } catch (failure) {
@@ -64,6 +74,9 @@ export function AddToCartButton({ menuItemId, name, pricePaise, optionGroups, av
     }
   }
 
+  if (closed) {
+    return <span className="text-xs font-medium text-stone-400">Closed now</span>;
+  }
   if (!available) {
     return <span className="text-xs font-medium text-stone-400">Sold out</span>;
   }
@@ -105,19 +118,48 @@ export function AddToCartButton({ menuItemId, name, pricePaise, optionGroups, av
               </div>
             </fieldset>
           ))}
-          <p className="text-xs text-stone-500">One {name} · {money(unitPrice)}</p>
+          <p className="text-xs text-stone-500">
+            {quantity} × {name} · {money(unitPrice * quantity)}
+          </p>
         </div>
       ) : null}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center rounded-full border border-stone-300 bg-white">
+          <button
+            type="button"
+            aria-label={`One less ${name}`}
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            disabled={quantity <= 1}
+            className="px-2.5 py-1 text-sm text-stone-600 hover:text-ember-700 disabled:opacity-40"
+          >
+            −
+          </button>
+          <span className="min-w-5 text-center text-sm font-medium">{quantity}</span>
+          <button
+            type="button"
+            aria-label={`One more ${name}`}
+            onClick={() => setQuantity((value) => Math.min(20, value + 1))}
+            disabled={quantity >= 20}
+            className="px-2.5 py-1 text-sm text-stone-600 hover:text-ember-700 disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={submit}
           disabled={state === "adding"}
           className="rounded-full bg-ember-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ember-700 disabled:opacity-60"
         >
-          {state === "adding" ? "Adding…" : open ? `Add · ${money(unitPrice)}` : "Add"}
+          {state === "adding"
+            ? "Adding…"
+            : open
+              ? `Add · ${money(unitPrice * quantity)}`
+              : "Add"}
         </button>
+
         {state === "added" ? (
           <Link href="/cart" className="text-sm font-medium text-ember-700 hover:underline">
             Added · view cart

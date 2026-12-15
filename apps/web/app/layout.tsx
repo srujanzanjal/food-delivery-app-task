@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 
 import "./globals.css";
+import { CartLink } from "@/components/CartLink";
 import { SearchBox } from "@/components/SearchBox";
 
 export const metadata: Metadata = {
@@ -35,13 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <SearchBox />
               </Suspense>
             </div>
-            <Link
-              href="/cart"
-              className="flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-700 shadow-sm transition hover:border-ember-300 hover:text-ember-700"
-            >
-              <span aria-hidden>🛒</span>
-              <span className="hidden sm:inline">Cart</span>
-            </Link>
+            <CartLink />
           </div>
         </header>
 

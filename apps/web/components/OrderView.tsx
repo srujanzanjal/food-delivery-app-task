@@ -12,15 +12,37 @@ export function OrderView({ orderId }: { orderId: string }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetchOrder(orderId)
-      .then(setOrder)
-      .catch((failure: { code?: string; message?: string }) => {
-        setError(
-          failure.code === "AUTH_REQUIRED"
-            ? "Sign in on the checkout page to see this order."
-            : (failure.message ?? "Could not load this order"),
-        );
-      });
+    let stopped = false;
+
+    async function pull(first: boolean) {
+      try {
+        const next = await fetchOrder(orderId);
+        if (!stopped) {
+          setOrder(next);
+          setError(null);
+        }
+      } catch (failure) {
+        if (!stopped && first) {
+          const typed = failure as { code?: string; message?: string };
+          setError(
+            typed.code === "AUTH_REQUIRED"
+              ? "Sign in on the checkout page to see this order."
+              : (typed.message ?? "Could not load this order"),
+          );
+        }
+      }
+    }
+
+    void pull(true);
+    // Poll so accepted -> dispatched -> delivered appear without a manual reload.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void pull(false);
+    }, 5000);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, [orderId]);
 
   async function cancel() {
@@ -70,6 +92,7 @@ export function OrderView({ orderId }: { orderId: string }) {
           </div>
           <div className="text-right">
             <p className="text-sm font-semibold capitalize text-ink">{order.status}</p>
+            <p className="text-[11px] text-stone-400">updates every 5s</p>
             {order.eta_minutes && !cancelled ? (
               <p className="text-xs text-muted">About {order.eta_minutes} min</p>
             ) : null}
@@ -98,7 +121,7 @@ export function OrderView({ orderId }: { orderId: string }) {
           ))}
         </ol>
 
-        {!cancelled ? (
+        {order.status === "placed" ? (
           <button
             type="button"
             onClick={cancel}

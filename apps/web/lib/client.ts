@@ -56,7 +56,28 @@ export function clearSession(): void {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function refreshAccess(): Promise<boolean> {
+  const session = loadSession();
+  if (!session?.refresh) return false;
+  try {
+    const response = await fetch(`${API_BASE}${PREFIX}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries([["refresh_token", session.refresh]])),
+    });
+    if (!response.ok) {
+      clearSession();
+      return false;
+    }
+    const body = (await response.json()) as Record<string, string>;
+    saveSession({ ...session, access: body.access_token, refresh: body.refresh_token });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
 
@@ -74,6 +95,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;
+
+  // An expired access token is renewed once, then the request is replayed.
+  // The refresh token rotates, so the new pair is saved before the retry.
+  if (!retried && response.status === 401 && body?.error?.code === "TOKEN_EXPIRED") {
+    if (await refreshAccess()) {
+      return api<T>(path, init, true);
+    }
+  }
 
   if (!response.ok) {
     const failure = body?.error ?? {};

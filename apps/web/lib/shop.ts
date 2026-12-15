@@ -124,10 +124,11 @@ export async function addToCart(
   menuItemId: string,
   options: { group: string; choice: string }[],
   locationQuery = "",
+  quantity = 1,
 ): Promise<Cart> {
   return api<Cart>(`/cart/items${locationQuery}`, {
     method: "POST",
-    body: JSON.stringify({ menu_item_id: menuItemId, quantity: 1, options }),
+    body: JSON.stringify({ menu_item_id: menuItemId, quantity, options }),
   });
 }
 
